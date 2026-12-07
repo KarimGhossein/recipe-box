@@ -16,6 +16,10 @@ The app isn't signed with a paid Apple or Microsoft certificate, so each system 
 - **Mac:** open Recipe Box from Applications. When macOS says it can't verify the app, click **Done**. Then go to **System Settings → Privacy & Security**, scroll down to the Recipe Box message, click **Open Anyway** and confirm. After that it opens normally.
 - **Windows:** if SmartScreen says "Windows protected your PC", click **More info**, then **Run anyway**.
 
+## Prep
+
+Line up what you're making. Click the pot on a recipe card, or **Add to Prep** in a recipe and pick the meal. The pot in the right-hand toolbar opens Prep, grouped by meal. There you can move a recipe to another meal, set servings, remove it, or add everything to the shopping list in one go.
+
 ## Your data
 
 Recipes and your own ingredients are saved as plain files on your computer. Use **File → Show Data Folder** to see them.

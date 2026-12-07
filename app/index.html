@@ -167,6 +167,25 @@
   .fav-btn.on{color:#E3C27A;}
   .fav-btn.on svg{fill:currentColor;}
   @media (hover:none){ .fav-btn{opacity:1;} }
+  .card-art .prep-btn{right:52px;}
+  .prep-btn.on{color:#E3C27A;}
+  .prep-btn.on svg{fill:none;}
+
+  /* ---------- Prep panel ---------- */
+  .prep-group{margin-bottom:8px;}
+  .prep-group h4{margin-top:22px;}
+  .prep-group:first-child h4{margin-top:0;}
+  .prep-row .t{cursor:pointer; background:none; border:none; padding:0; text-align:left; color:var(--ink);}
+  .prep-row .t:hover{color:var(--gold);}
+  .prep-row select{font:inherit; font-size:13px; color:var(--ink); background:var(--card); border:1px solid var(--border-strong); border-radius:2px; padding:4px 6px;}
+  .prep-actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:22px;}
+  .prep-choice button.suggested{border-color:var(--gold-line); font-weight:600;}
+
+  /* ---------- Unsaved-changes dialog ---------- */
+  #unsavedOverlay{align-items:center; z-index:60;}
+  #unsavedOverlay .panel{max-width:520px;}
+  #unsavedOverlay .panel-body p{margin:0 0 22px;}
+  .confirm-btns{display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end;}
   .card-body h3{font-size:22px; line-height:1.15; font-weight:600; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
   .card-meta{margin-top:6px; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-soft); display:flex; flex-wrap:wrap; gap:4px 12px;}
   .card-meta span+span::before{content:"·"; margin-right:12px; color:var(--gold-line);}
@@ -684,6 +703,7 @@
 <nav class="rail no-print" id="rail" aria-label="Tools">
   <button class="rail-btn" id="themeBtn" data-tip="Light / dark" aria-label="Switch light or dark theme"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
   <button class="rail-btn" id="cartBtn" data-tip="Shopping list" aria-label="Shopping list"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.4 11a1.5 1.5 0 0 1-1.5 1.3H7.9A1.5 1.5 0 0 1 6.4 19z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg><span class="badge" id="cartCount" data-n="0"></span></button>
+  <button class="rail-btn" id="prepBtn" data-tip="Prep" aria-label="Prep: recipes you're making"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5h18"/><path d="M5 10.5v7A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5v-7"/><path d="M9.5 10.5V9a2.5 2.5 0 0 1 5 0v1.5"/><path d="M8 5.5c0-1 .8-1.2.8-2.2M12 5.2c0-1 .8-1.2.8-2.2M16 5.5c0-1 .8-1.2.8-2.2"/></svg><span class="badge" id="prepCount" data-n="0"></span></button>
   <button class="rail-btn gf-btn" id="gfToggle" aria-pressed="false" data-tip="Gluten-free mode" aria-label="Gluten-free mode"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V7"/><path d="M12 7c-1.8-.8-2.8-2.4-2.8-4.2 1.8.8 2.8 2.4 2.8 4.2zM12 7c1.8-.8 2.8-2.4 2.8-4.2-1.8.8-2.8 2.4-2.8 4.2z"/><path d="M12 12c-1.9-.7-3.2-2.2-3.4-4 1.9.6 3.2 2.1 3.4 4zM12 12c1.9-.7 3.2-2.2 3.4-4-1.9.6-3.2 2.1-3.4 4z"/><path d="M12 17c-1.9-.7-3.2-2.2-3.4-4 1.9.6 3.2 2.1 3.4 4zM12 17c1.9-.7 3.2-2.2 3.4-4-1.9.6-3.2 2.1-3.4 4z"/><path class="gf-slash" d="M4.5 4.5l15 15"/></svg></button>
   <span class="rail-sep" aria-hidden="true"></span>
   <div class="menu-wrap">
@@ -859,6 +879,17 @@
       <button class="panel-close no-print" id="shopCloseBtn" aria-label="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div class="panel-body" id="shopBody"></div>
+  </div>
+</div>
+
+<!-- Prep: recipes chosen to make, by meal -->
+<div class="overlay-bg" id="prepOverlay">
+  <div class="panel narrow">
+    <div class="panel-head">
+      <h2>Prep</h2>
+      <button class="panel-close no-print" id="prepCloseBtn" aria-label="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="panel-body" id="prepBody"></div>
   </div>
 </div>
 
@@ -1114,9 +1145,24 @@
 </div>
 
 
+<!-- Unsaved changes in the recipe form -->
+<div class="overlay-bg" id="unsavedOverlay" role="alertdialog" aria-modal="true" aria-labelledby="unsavedTitle">
+  <div class="panel narrow">
+    <div class="panel-head"><h2 id="unsavedTitle">Save this recipe?</h2></div>
+    <div class="panel-body">
+      <p class="hint" id="unsavedMsg">You've entered details that aren't saved yet.</p>
+      <div class="confirm-btns">
+        <button type="button" class="btn btn-quiet btn-sm" id="unsavedKeepBtn">Keep editing</button>
+        <button type="button" class="btn btn-danger btn-sm" id="unsavedDiscardBtn">Exit without saving</button>
+        <button type="button" class="btn btn-primary btn-sm" id="unsavedSaveBtn">Save recipe</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
-const ICON = {"search": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/></svg>", "star": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 3.6l2.5 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.1 2.7 1-5.8-4.2-4.1 5.8-.8z\"/></svg>", "bag": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 8h14l-1.4 11a1.5 1.5 0 0 1-1.5 1.3H7.9A1.5 1.5 0 0 1 6.4 19z\"/><path d=\"M9 8V6.5a3 3 0 0 1 6 0V8\"/></svg>", "print": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M7 9V4h10v5\"/><rect x=\"4\" y=\"9\" width=\"16\" height=\"8\" rx=\"1\"/><path d=\"M7 14h10v6H7z\"/></svg>", "edit": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 20h4L19 9l-4-4L4 16z\"/><path d=\"m13.5 6.5 4 4\"/></svg>", "more": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"5\" cy=\"12\" r=\"1.2\"/><circle cx=\"12\" cy=\"12\" r=\"1.2\"/><circle cx=\"19\" cy=\"12\" r=\"1.2\"/></svg>", "sun": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4\"/></svg>", "moon": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z\"/></svg>", "plus": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>", "x": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6 6 18\"/></svg>", "sliders": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 7h9M17 7h3M4 17h3M11 17h9\"/><circle cx=\"15\" cy=\"7\" r=\"2\"/><circle cx=\"9\" cy=\"17\" r=\"2\"/></svg>", "trash": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13\"/></svg>"};
+const ICON = {"pot": '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5h18"/><path d="M5 10.5v7A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5v-7"/><path d="M9.5 10.5V9a2.5 2.5 0 0 1 5 0v1.5"/><path d="M8 5.5c0-1 .8-1.2.8-2.2M12 5.2c0-1 .8-1.2.8-2.2M16 5.5c0-1 .8-1.2.8-2.2"/></svg>', "search": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/></svg>", "star": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 3.6l2.5 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.1 2.7 1-5.8-4.2-4.1 5.8-.8z\"/></svg>", "bag": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 8h14l-1.4 11a1.5 1.5 0 0 1-1.5 1.3H7.9A1.5 1.5 0 0 1 6.4 19z\"/><path d=\"M9 8V6.5a3 3 0 0 1 6 0V8\"/></svg>", "print": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M7 9V4h10v5\"/><rect x=\"4\" y=\"9\" width=\"16\" height=\"8\" rx=\"1\"/><path d=\"M7 14h10v6H7z\"/></svg>", "edit": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 20h4L19 9l-4-4L4 16z\"/><path d=\"m13.5 6.5 4 4\"/></svg>", "more": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"5\" cy=\"12\" r=\"1.2\"/><circle cx=\"12\" cy=\"12\" r=\"1.2\"/><circle cx=\"19\" cy=\"12\" r=\"1.2\"/></svg>", "sun": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4\"/></svg>", "moon": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z\"/></svg>", "plus": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>", "x": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6 6 18\"/></svg>", "sliders": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 7h9M17 7h3M4 17h3M11 17h9\"/><circle cx=\"15\" cy=\"7\" r=\"2\"/><circle cx=\"9\" cy=\"17\" r=\"2\"/></svg>", "trash": "<svg class=\"i\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13\"/></svg>"};
 /* ============================================================
    STORAGE
    In the installed app, recipes are files in the app's data folder (via the
@@ -2693,6 +2739,7 @@ function cardHtml(r){
   return `
     <article class="card" data-id="${escapeHtml(r.id)}" tabindex="0">
       <div class="card-art">${art}
+        <button class="fav-btn prep-btn ${inPrep(r.id)?'on':''}" data-prep="${escapeHtml(r.id)}" title="${inPrep(r.id)?'Remove from Prep':'Add to Prep'}" aria-label="${inPrep(r.id)?'Remove from Prep':'Add to Prep'}">${ICON.pot}</button>
         <button class="fav-btn ${r.fav?'on':''}" data-fav="${escapeHtml(r.id)}" title="${r.fav?'Remove from favorites':'Add to favorites'}" aria-label="Favorite">${ICON.star}</button>
       </div>
       <div class="card-body">
@@ -2767,6 +2814,8 @@ $('#showMoreBtn').addEventListener('click', ()=>{ VISIBLE += PAGE; render(); });
 grid.addEventListener('click', e=>{
   const fav = e.target.closest('[data-fav]');
   if(fav){ e.stopPropagation(); toggleFav(fav.dataset.fav); return; }
+  const pb = e.target.closest('[data-prep]');
+  if(pb){ e.stopPropagation(); const r = recipeById(pb.dataset.prep); if(r) togglePrepQuick(r); return; }
   const card = e.target.closest('.card');
   if(card){ const r = recipeById(card.dataset.id); if(r) openDetail(r); }
 });
@@ -3173,10 +3222,35 @@ function openForm(recipe=null){
   $('#f-steps').value = recipe ? (recipe.steps||[]).filter(Boolean).join('\n') : "";
   $('#moreDetails').open = !!(recipe && (recipe.source || recipe.notes));
   renderTagPicks(); updateEstimate();
+  // An imported draft isn't saved anywhere yet, so closing it always asks.
+  formBaseline = (recipe && !editingId) ? null : formState();
   $('#formOverlay').classList.add('show');
   setTimeout(()=> $('#f-title').focus(), 50);
 }
-function closeForm(){ $('#formOverlay').classList.remove('show'); }
+function closeForm(){ $('#unsavedOverlay').classList.remove('show'); $('#formOverlay').classList.remove('show'); }
+
+/* Unsaved changes: closing the form any way (backdrop, ×, Cancel, Escape) asks first if anything changed. */
+let formBaseline = null;
+function formState(){
+  return JSON.stringify([ $('#f-title').value, $('#f-servings').value, $('#f-prep').value, $('#f-cook').value,
+    $('#f-tags').value, $('#f-source').value, $('#f-notes').value, $('#f-steps').value, $('#pasteIngText').value,
+    formIngredients(), formImageDataUrl, formManualNutrition ]);
+}
+function formDirty(){ return formBaseline === null || formState() !== formBaseline; }
+function requestCloseForm(){
+  if(!formDirty()){ closeForm(); return; }
+  $('#unsavedTitle').textContent = editingId ? 'Save your changes?' : 'Save this recipe?';
+  $('#unsavedMsg').textContent = editingId
+    ? "You've changed this recipe. Save the changes, or exit and keep it as it was?"
+    : "You've entered details for a new recipe. Save it, or exit and lose what you've entered?";
+  $('#unsavedSaveBtn').textContent = editingId ? 'Save changes' : 'Save recipe';
+  $('#unsavedOverlay').classList.add('show');
+  setTimeout(()=> $('#unsavedSaveBtn').focus(), 30);
+}
+$('#unsavedKeepBtn').addEventListener('click', ()=> $('#unsavedOverlay').classList.remove('show'));
+$('#unsavedDiscardBtn').addEventListener('click', closeForm);
+$('#unsavedSaveBtn').addEventListener('click', ()=>{ $('#unsavedOverlay').classList.remove('show'); $('#recipeForm').requestSubmit(); });
+$('#unsavedOverlay').addEventListener('click', e=>{ if(e.target.id==='unsavedOverlay') $('#unsavedOverlay').classList.remove('show'); });
 
 
 $('#recipeForm').addEventListener('submit', async e=>{
@@ -3205,9 +3279,9 @@ $('#recipeForm').addEventListener('submit', async e=>{
   closeForm(); render();
   showToast(editingId ? "Recipe updated" : "Recipe saved");
 });
-$('#formCloseBtn').addEventListener('click', closeForm);
-$('#cancelFormBtn').addEventListener('click', closeForm);
-$('#formOverlay').addEventListener('click', e=>{ if(e.target.id==='formOverlay') closeForm(); });
+$('#formCloseBtn').addEventListener('click', requestCloseForm);
+$('#cancelFormBtn').addEventListener('click', requestCloseForm);
+$('#formOverlay').addEventListener('click', e=>{ if(e.target.id==='formOverlay') requestCloseForm(); });
 
 /* ============================================================
    DETAIL VIEW
@@ -3331,6 +3405,7 @@ function renderDetail(recipe){
   const factor = servings / recipe.servings;
   $('#detailTitle').textContent = recipe.title;
   const inCart = SHOP.items.some(i=>i.id===recipe.id);
+  const inPrepNow = inPrep(recipe.id);
 
   const ingHtml = (recipe.ingredients||[]).map(ing=>{
     const r = ingFromStored(ing);
@@ -3370,6 +3445,9 @@ function renderDetail(recipe){
         <span class="cart-choice" role="menu"><p>Add the ingredients…</p>
           <button class="btn btn-outline btn-sm" data-act="cart-amounts" role="menuitem">With amounts</button>
           <button class="btn btn-outline btn-sm" data-act="cart-names" role="menuitem">Ingredients only</button></span></span>
+      <span class="cart-wrap"><button class="btn btn-quiet btn-sm ${inPrepNow?'on':''}" data-act="prep" title="${inPrepNow?'Remove from Prep':''}">${ICON.pot}<span>${inPrepNow?'In Prep · '+escapeHtml(prepEntry(recipe.id).meal):'Add to Prep'}</span></button>
+        <span class="cart-choice prep-choice" role="menu"><p>Make it for…</p>
+          ${MEAL_TABS.map(m=>`<button class="btn btn-outline btn-sm ${m===suggestedMeal(recipe)?'suggested':''}" data-act="prep-meal" data-meal="${escapeHtml(m)}" role="menuitem">${escapeHtml(m)}</button>`).join('')}</span></span>
       <button class="btn btn-quiet btn-sm" data-act="print">${ICON.print}<span>Print</span></button>
       <button class="btn btn-quiet btn-sm" data-act="edit">${ICON.edit}<span>Edit</span></button>
     </div>
@@ -3405,6 +3483,11 @@ $('#detailBody').addEventListener('click', async e=>{
       else btn.parentElement.querySelector('.cart-choice').classList.toggle('show');
       break;
     case 'cart-amounts': toggleCart(recipe, 'amounts'); renderDetail(recipe); break;
+    case 'prep':
+      if(inPrep(recipe.id)){ removeFromPrep(recipe.id); showToast('Removed from Prep'); renderDetail(recipe); }
+      else btn.parentElement.querySelector('.cart-choice').classList.toggle('show');
+      break;
+    case 'prep-meal': addToPrep(recipe, btn.dataset.meal); renderDetail(recipe); break;
     case 'cart-names': toggleCart(recipe, 'names'); renderDetail(recipe); break;
     case 'print': window.print(); break;
     case 'edit': closeDetail(); openForm(recipe); break;
@@ -3429,9 +3512,12 @@ $('#detailBody').addEventListener('click', async e=>{
       if(!ok){ showToast("Couldn't delete — storage error"); break; }
       ALL_RECIPES = ALL_RECIPES.filter(r=>r.id!==copy.id);
       removeFromShopping(copy.id, true);
+      const prepWas = prepEntry(copy.id); removeFromPrep(copy.id);
       closeDetail(); render();
       showToast(`Deleted "${copy.title}"`, {action:'Undo', ms:7000, fn: async ()=>{
-        await saveRecipeToStorage(copy); ALL_RECIPES.unshift(copy); render(); showToast('Recipe restored');
+        await saveRecipeToStorage(copy); ALL_RECIPES.unshift(copy);
+        if(prepWas){ PREP.items.push(prepWas); savePrep(); }
+        render(); showToast('Recipe restored');
       }});
       break;
     }
@@ -3632,6 +3718,126 @@ $('#shopBody').addEventListener('click', async e=>{
   }
 });
 $('#cartBtn').addEventListener('click', ()=>{ renderShopping(); $('#shopOverlay').classList.add('show'); });
+
+/* ============================================================
+   PREP: recipes chosen to make, grouped by meal
+   ============================================================ */
+let PREP = {items:[]};   // [{id, meal, servings}]
+async function loadPrep(){
+  try{
+    const r = await window.storage.get('prep:list', false);
+    const v = JSON.parse(r.value);
+    PREP = {items: Array.isArray(v.items) ? v.items : []};
+  }catch(e){ PREP = {items:[]}; }
+  PREP.items = PREP.items.filter(i => recipeById(i.id) && MEAL_TABS.includes(i.meal));
+  updatePrepBadge();
+}
+function updatePrepBadge(){ $('#prepCount').textContent = PREP.items.length || ''; $('#prepCount').dataset.n = PREP.items.length; }
+async function savePrep(){
+  updatePrepBadge();
+  try{ await window.storage.set('prep:list', JSON.stringify(PREP), false); }catch(e){ console.error(e); }
+}
+function prepEntry(id){ return PREP.items.find(i=>i.id===id) || null; }
+function inPrep(id){ return !!prepEntry(id); }
+function suggestedMeal(r){
+  const m = classify(r).meals;
+  return MEAL_TABS.find(t => m.includes(t)) || 'Dinner';
+}
+function refreshPrepViews(id){
+  const r = recipeById(id);
+  const btn = grid.querySelector(`[data-prep="${CSS.escape(id)}"]`);
+  if(btn){ const on = inPrep(id); btn.classList.toggle('on', on); btn.title = on ? 'Remove from Prep' : 'Add to Prep'; btn.setAttribute('aria-label', btn.title); }
+  if(r && $('#detailOverlay').classList.contains('show') && currentDetailId === id) renderDetail(r);
+  if($('#prepOverlay').classList.contains('show')) renderPrep();
+}
+function addToPrep(r, meal){
+  const e = prepEntry(r.id);
+  if(e) e.meal = meal;
+  else PREP.items.push({id:r.id, meal, servings: detailServingsOverride[r.id] || r.servings || 1});
+  savePrep(); refreshPrepViews(r.id);
+  showToast(`Added to Prep · ${meal}`);
+}
+function removeFromPrep(id){
+  const i = PREP.items.findIndex(x=>x.id===id);
+  if(i>=0){ PREP.items.splice(i,1); savePrep(); refreshPrepViews(id); }
+}
+function togglePrepQuick(r){            // card button: one click, filed under its meal (changeable in Prep)
+  if(inPrep(r.id)){
+    const was = prepEntry(r.id);
+    removeFromPrep(r.id);
+    showToast('Removed from Prep', {action:'Undo', fn: ()=>{ PREP.items.push(was); savePrep(); refreshPrepViews(r.id); }});
+  } else addToPrep(r, suggestedMeal(r));
+}
+function renderPrep(){
+  const body = $('#prepBody');
+  PREP.items = PREP.items.filter(i => recipeById(i.id));
+  if(!PREP.items.length){
+    body.innerHTML = `<div class="empty-state" style="padding:30px 0;"><div class="rule"></div><h2 style="font-size:28px;">Nothing in Prep yet</h2><p>Click the pot on a recipe card, or <b>Add to Prep</b> in a recipe, to line up what you're making.</p></div>`;
+    return;
+  }
+  const groups = MEAL_TABS.map(meal => {
+    const items = PREP.items.filter(i => i.meal === meal);
+    if(!items.length) return '';
+    const rows = items.map(it => {
+      const r = recipeById(it.id);
+      return `<div class="shop-recipe prep-row" data-id="${escapeHtml(r.id)}">
+        <button class="t" data-pact="open" title="Open recipe">${escapeHtml(r.title)}</button>
+        <select data-pact="meal" aria-label="Meal">${MEAL_TABS.map(m=>`<option ${m===it.meal?'selected':''}>${escapeHtml(m)}</option>`).join('')}</select>
+        <span class="step"><button data-pact="down" aria-label="Fewer servings">−</button><span>${it.servings} serving${it.servings!==1?'s':''}</span><button data-pact="up" aria-label="More servings">+</button></span>
+        <button class="icon-btn" data-pact="remove" title="Remove from Prep" aria-label="Remove from Prep">${ICON.x}</button>
+      </div>`;
+    }).join('');
+    return `<div class="prep-group"><h4 class="section-title">${escapeHtml(meal)} · ${items.length}</h4>${rows}</div>`;
+  }).join('');
+  body.innerHTML = `${groups}
+    <div class="prep-actions">
+      <button class="btn btn-primary btn-sm" data-pact="shop">${ICON.bag}<span>Add all to shopping list</span></button>
+      <button class="btn btn-danger btn-sm" data-pact="clear">Clear Prep</button>
+    </div>`;
+}
+function sendPrepToShopping(){
+  let added = 0, updated = 0;
+  for(const it of PREP.items){
+    const s = SHOP.items.find(x=>x.id===it.id);
+    if(s){ if(s.servings !== it.servings){ s.servings = it.servings; updated++; } }
+    else { SHOP.items.push({id:it.id, servings:it.servings, mode:'amounts'}); added++; }
+  }
+  saveShopping();
+  const msg = added || updated
+    ? [added ? `${added} recipe${added>1?'s':''} added` : '', updated ? `${updated} updated to Prep servings` : ''].filter(Boolean).join(', ')
+    : 'Already on the shopping list';
+  showToast(msg, {action:'Open list', fn: ()=>{ $('#prepOverlay').classList.remove('show'); renderShopping(); $('#shopOverlay').classList.add('show'); }});
+}
+$('#prepBody').addEventListener('change', e=>{
+  const sel = e.target.closest('select[data-pact="meal"]'); if(!sel) return;
+  const it = prepEntry(sel.closest('.prep-row').dataset.id); if(!it) return;
+  it.meal = sel.value; savePrep(); renderPrep();
+});
+$('#prepBody').addEventListener('click', e=>{
+  const b = e.target.closest('[data-pact]'); if(!b || b.tagName === 'SELECT') return;
+  const row = b.closest('.prep-row');
+  const it = row ? prepEntry(row.dataset.id) : null;
+  switch(b.dataset.pact){
+    case 'open': { const r = recipeById(it.id); $('#prepOverlay').classList.remove('show'); if(r) openDetail(r); break; }
+    case 'up': it.servings++; savePrep(); renderPrep(); break;
+    case 'down': it.servings = Math.max(1, it.servings-1); savePrep(); renderPrep(); break;
+    case 'remove': {
+      const was = it; removeFromPrep(it.id); renderPrep();
+      showToast('Removed from Prep', {action:'Undo', fn: ()=>{ PREP.items.push(was); savePrep(); refreshPrepViews(was.id); renderPrep(); }});
+      break;
+    }
+    case 'shop': sendPrepToShopping(); break;
+    case 'clear': {
+      const was = PREP.items.slice();
+      PREP.items = []; savePrep(); renderPrep(); render();
+      showToast('Prep cleared', {action:'Undo', ms:7000, fn: ()=>{ PREP.items = was; savePrep(); renderPrep(); render(); }});
+      break;
+    }
+  }
+});
+$('#prepBtn').addEventListener('click', ()=>{ renderPrep(); $('#prepOverlay').classList.add('show'); });
+$('#prepCloseBtn').addEventListener('click', ()=> $('#prepOverlay').classList.remove('show'));
+$('#prepOverlay').addEventListener('click', e=>{ if(e.target.id==='prepOverlay') $('#prepOverlay').classList.remove('show'); });
 $('#shopCloseBtn').addEventListener('click', ()=> $('#shopOverlay').classList.remove('show'));
 $('#shopOverlay').addEventListener('click', e=>{ if(e.target.id==='shopOverlay') $('#shopOverlay').classList.remove('show'); });
 
@@ -3641,7 +3847,9 @@ $('#shopOverlay').addEventListener('click', e=>{ if(e.target.id==='shopOverlay')
 document.addEventListener('keydown', e=>{
   if(e.key === 'Escape'){
     const open = Array.from(document.querySelectorAll('.overlay-bg.show'));
-    if(open.length){ open[open.length-1].classList.remove('show'); if(open[open.length-1].id==='detailOverlay') currentDetailId = null; }
+    const top = open.sort((a,b)=> (parseInt(getComputedStyle(a).zIndex)||0) - (parseInt(getComputedStyle(b).zIndex)||0)).pop();
+    if(top && top.id === 'formOverlay') requestCloseForm();
+    else if(top){ top.classList.remove('show'); if(top.id==='detailOverlay') currentDetailId = null; }
     moreMenu.classList.remove('show');
     return;
   }
@@ -4537,6 +4745,7 @@ async function init(){
   await repairCustomDb();
   ALL_RECIPES = await loadAllRecipes();
   await loadShopping();
+  await loadPrep();
   render();
 }
 init();

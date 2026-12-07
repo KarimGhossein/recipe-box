@@ -76,6 +76,7 @@ test('old text lines convert to linked rows, including "rice, cooked"', async ()
   await win.fill('.ing-row[data-i="0"] .ing-qty', '2');
   assert.doesNotMatch(await win.innerText('#formEstimate'), /original recipe/);
   await win.keyboard.press('Escape');
+  await win.click('#unsavedDiscardBtn');   // an amount changed, so closing asks first
 });
 
 test('nutrition maths: 100 g raw chicken breast + 1 cup dry white rice = 795 kcal', async () => {
@@ -232,9 +233,9 @@ test('filters include the nutrition groups', async () => {
   await win.keyboard.press('Escape');
 });
 
-test('toolbar on the right: theme, shopping list, gluten-free mode, more', async () => {
+test('toolbar on the right: theme, shopping list, prep, gluten-free mode, more', async () => {
   const ids = await win.$$eval('#rail .rail-btn', els => els.map(e => e.id));
-  assert.deepStrictEqual(ids, ['themeBtn', 'cartBtn', 'gfToggle', 'moreBtn']);
+  assert.deepStrictEqual(ids, ['themeBtn', 'cartBtn', 'prepBtn', 'gfToggle', 'moreBtn']);
   assert.strictEqual(await win.evaluate(() => getComputedStyle(document.getElementById('rail')).position), 'fixed');
   assert.ok(await win.evaluate(() => !document.querySelector('header.top #cartBtn')), 'moved out of the header');
   await win.click('#gfToggle');
@@ -256,7 +257,95 @@ test('import panel: paste text gives a preview, then opens the editor', async ()
   assert.match(await win.innerText('.imp-card'), /Quick Oats[\s\S]*2 ingredients[\s\S]*1 step/i);
   await win.click('#useImportDraftBtn');
   assert.strictEqual(await win.inputValue('#f-title'), 'Quick Oats');
+  await win.keyboard.press('Escape');      // an imported draft isn't saved yet, so closing asks
+  assert.ok(await win.evaluate(() => document.getElementById('unsavedOverlay').classList.contains('show')));
+  await win.click('#unsavedDiscardBtn');
+  assert.ok(await win.evaluate(() => !document.querySelector('.overlay-bg.show')));
+});
+
+test('recipe form: closing with unsaved details asks to save or exit', async () => {
+  const shown = () => win.evaluate(() => ({form: document.getElementById('formOverlay').classList.contains('show'),
+    ask: document.getElementById('unsavedOverlay').classList.contains('show')}));
+  // empty new recipe: closes without asking
+  await win.click('#newRecipeBtn');
+  await win.click('#formOverlay', { position: { x: 5, y: 5 } });
+  assert.deepStrictEqual(await shown(), {form: false, ask: false});
+  // existing recipe opened and left unchanged: closes without asking
+  await win.evaluate(() => openForm(recipeById('legacy1')));
   await win.keyboard.press('Escape');
+  assert.deepStrictEqual(await shown(), {form: false, ask: false}, 'unchanged edit closes quietly');
+  // typed something: clicking away asks; Keep editing keeps it
+  await win.click('#newRecipeBtn');
+  await win.fill('#f-title', 'Half-typed soup');
+  await win.click('#formOverlay', { position: { x: 5, y: 5 } });
+  assert.deepStrictEqual(await shown(), {form: true, ask: true});
+  assert.strictEqual(await win.textContent('#unsavedSaveBtn'), 'Save recipe');
+  await win.click('#unsavedKeepBtn');
+  assert.deepStrictEqual(await shown(), {form: true, ask: false});
+  assert.strictEqual(await win.inputValue('#f-title'), 'Half-typed soup');
+  // Escape inside the dialog also means keep editing
+  await win.click('#formCloseBtn');
+  await win.keyboard.press('Escape');
+  assert.deepStrictEqual(await shown(), {form: true, ask: false});
+  // Exit without saving: nothing written
+  const before = fs.readdirSync(PERSONAL).length;
+  await win.click('#cancelFormBtn');
+  await win.click('#unsavedDiscardBtn');
+  assert.deepStrictEqual(await shown(), {form: false, ask: false});
+  assert.strictEqual(fs.readdirSync(PERSONAL).length, before);
+  // Save from the dialog
+  await win.click('#newRecipeBtn');
+  await win.fill('#f-title', 'Saved From Prompt');
+  await win.keyboard.press('Escape');
+  await win.click('#unsavedSaveBtn');
+  await win.waitForTimeout(400);
+  assert.deepStrictEqual(await shown(), {form: false, ask: false});
+  assert.ok(await win.evaluate(() => ALL_RECIPES.some(r => r.title === 'Saved From Prompt')));
+  // editing: a change asks with "Save changes"
+  await win.evaluate(() => openForm(recipeById('legacy1')));
+  await win.fill('#f-notes', 'changed');
+  await win.keyboard.press('Escape');
+  assert.strictEqual(await win.textContent('#unsavedSaveBtn'), 'Save changes');
+  await win.click('#unsavedDiscardBtn');
+  assert.strictEqual(await win.evaluate(() => recipeById('legacy1').notes), '');
+  // tidy up the extra recipe so later tests see the same set
+  await win.evaluate(async () => { const r = ALL_RECIPES.find(x => x.title === 'Saved From Prompt'); await deleteRecipeFromStorage(r.id); ALL_RECIPES = ALL_RECIPES.filter(x => x !== r); render(); });
+});
+
+test('prep: add by meal, move, set servings, send to shopping list', async () => {
+  await win.evaluate(() => { SHOP = {items:[], checked:{}}; saveShopping(); PREP = {items:[]}; savePrep(); render(); });
+  // detail view: pick the meal from the menu (suggested one highlighted)
+  await win.evaluate(() => openDetail(recipeById('legacy1')));
+  await win.click('#detailBody [data-act="prep"]');
+  assert.strictEqual(await win.textContent('#detailBody .prep-choice .suggested'), 'Dinner');
+  await win.click('#detailBody [data-act="prep-meal"][data-meal="Lunch"]');
+  assert.match(await win.textContent('#detailBody [data-act="prep"]'), /In Prep · Lunch/);
+  await win.keyboard.press('Escape');
+  // card button: one click files it under its meal
+  const om = await win.evaluate(() => ALL_RECIPES.find(r => r.title === 'Test Omelette').id);
+  await win.hover(`article.card[data-id="${om}"]`);
+  await win.click(`[data-prep="${om}"]`);
+  assert.strictEqual(await win.evaluate(id => PREP.items.find(i => i.id === id).meal, om), 'Breakfast');   // eggs → breakfast
+  assert.strictEqual(await win.innerText('#prepCount'), '2');
+  // panel: grouped by meal, move, servings
+  await win.click('#prepBtn');
+  assert.deepStrictEqual(await win.$$eval('#prepBody .prep-group h4', els => els.map(e => e.textContent)), ['Breakfast · 1', 'Lunch · 1']);
+  await win.selectOption(`#prepBody .prep-row[data-id="${om}"] select`, 'Dinner');
+  assert.deepStrictEqual(await win.$$eval('#prepBody .prep-group h4', els => els.map(e => e.textContent)), ['Lunch · 1', 'Dinner · 1']);
+  await win.click('#prepBody .prep-row[data-id="legacy1"] [data-pact="up"]');
+  await win.click('#prepBody .prep-row[data-id="legacy1"] [data-pact="up"]');
+  assert.strictEqual(await win.evaluate(() => prepEntry('legacy1').servings), 6);
+  // send to shopping list with Prep servings
+  await win.click('#prepBody [data-pact="shop"]');
+  assert.deepStrictEqual(await win.evaluate(() => SHOP.items.map(i => [i.id, i.servings]).sort()),
+    [[om, 1], ['legacy1', 6]].sort());
+  assert.strictEqual(await win.evaluate(() => buildShoppingItems().find(i => i.name === 'Ground beef').qty), '1 ½ lb');
+  // take one out again
+  await win.click(`#prepBody .prep-row[data-id="${om}"] [data-pact="remove"]`);
+  assert.deepStrictEqual(await win.evaluate(() => PREP.items.map(i => i.id)), ['legacy1']);
+  assert.ok(await win.evaluate(id => !document.querySelector(`[data-prep="${id}"]`).classList.contains('on'), om));
+  await win.keyboard.press('Escape');
+  await win.evaluate(() => { SHOP = {items:[], checked:{}}; saveShopping(); });
 });
 
 test('untagged recipes get no meal; tagged ones keep theirs', async () => {
@@ -344,6 +433,7 @@ test('data survives a restart', async () => {
   await launch();
   const titles = await win.evaluate(() => ALL_RECIPES.map(r => r.title).sort());
   assert.deepStrictEqual(titles, ['Old Format Chili', 'Test Omelette']);
+  assert.deepStrictEqual(await win.evaluate(() => PREP.items), [{id: 'legacy1', meal: 'Lunch', servings: 6}], 'Prep survives a restart');
 });
 
 test('safety: links open outside the app and only web links can be fetched', async () => {
